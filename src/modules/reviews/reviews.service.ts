@@ -1,4 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { Review } from './entities/review.entity';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { GamesService } from '../games/games.service';
@@ -6,42 +8,37 @@ import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class ReviewsService {
-  private reviews: Review[] = [];
-
-  // Injetamos os outros serviços para fazer as validações de negócio
   constructor(
+    @InjectRepository(Review)
+    private readonly reviewsRepository: Repository<Review>,
     private readonly gamesService: GamesService,
     private readonly usersService: UsersService,
   ) {}
 
-  create(createReviewDto: CreateReviewDto): Review {
-    // Validação de Regra de Negócio: A nota deve ser entre 1 e 100
+  async create(createReviewDto: CreateReviewDto): Promise<Review> {
     if (createReviewDto.score < 1 || createReviewDto.score > 100) {
       throw new BadRequestException('A nota deve ser entre 1 e 100');
     }
 
-    // Garante que o jogo e o usuário existem (lança erro 404 interno se não existirem)
-    this.gamesService.findOne(createReviewDto.gameId);
-    this.usersService.findOne(createReviewDto.userId);
+    await this.gamesService.findOne(createReviewDto.gameId);
+    await this.usersService.findOne(createReviewDto.userId);
 
-    const newReview: Review = {
-      id: Math.random().toString(36).substr(2, 9),
-      ...createReviewDto,
-    };
+    const review = this.reviewsRepository.create(createReviewDto);
+    await this.reviewsRepository.save(review);
 
-    this.reviews.push(newReview);
+    const allGameReviews = await this.reviewsRepository.find({
+      where: { gameId: createReviewDto.gameId },
+      select: ['score'],
+    });
 
-    // Recalcula a nota do jogo com base em todas as reviews existentes para ele
-    const allGameScores = this.reviews
-      .filter((r) => r.gameId === createReviewDto.gameId)
-      .map((r) => r.score);
+    const allGameScores = allGameReviews.map((r) => r.score);
 
-    this.gamesService.updateRating(createReviewDto.gameId, allGameScores);
+    await this.gamesService.updateRating(createReviewDto.gameId, allGameScores);
 
-    return newReview;
+    return review;
   }
 
-  findByGame(gameId: string): Review[] {
-    return this.reviews.filter((r) => r.gameId === gameId);
+  async findByGame(gameId: string): Promise<Review[]> {
+    return this.reviewsRepository.find({ where: { gameId } });
   }
 }

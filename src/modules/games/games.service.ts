@@ -1,45 +1,44 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { Game } from './entities/game.entity';
 import { CreateGameDto } from './dto/create-game.dto';
 
 @Injectable()
 export class GamesService {
-  private games: Game[] = [];
+  constructor(
+    @InjectRepository(Game)
+    private readonly gamesRepository: Repository<Game>,
+  ) {}
 
-  create(createGameDto: CreateGameDto): Game {
-    const newGame: Game = {
-      id: Math.random().toString(36).substr(2, 9),
-      title: createGameDto.title,
-      genre: createGameDto.genre,
+  async create(createGameDto: CreateGameDto): Promise<Game> {
+    const game = this.gamesRepository.create({
+      ...createGameDto,
       rating: 0,
-      reviewIds: [],
-    };
-    this.games.push(newGame);
-    return newGame;
+    });
+    return this.gamesRepository.save(game);
   }
 
-  findAll(): Game[] {
-    return this.games;
+  async findAll(): Promise<Game[]> {
+    return this.gamesRepository.find();
   }
 
-  findOne(id: string): Game {
-    const game = this.games.find((g) => g.id === id);
+  async findOne(id: string): Promise<Game> {
+    const game = await this.gamesRepository.findOne({ where: { id } });
     if (!game) throw new NotFoundException('Jogo não encontrado');
     return game;
   }
 
-  // Método essencial para atualizar a nota do jogo (Lógica Crítica para Testar!)
-  updateRating(gameId: string, ratings: number[]): Game {
-    const game = this.findOne(gameId);
+  async updateRating(gameId: string, ratings: number[]): Promise<Game> {
+    const game = await this.findOne(gameId);
 
     if (ratings.length === 0) {
       game.rating = 0;
     } else {
       const sum = ratings.reduce((acc, curr) => acc + curr, 0);
-      // Salva a média arredondada com uma casa decimal
       game.rating = Math.round((sum / ratings.length) * 10) / 10;
     }
 
-    return game;
+    return this.gamesRepository.save(game);
   }
 }
