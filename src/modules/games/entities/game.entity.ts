@@ -1,7 +1,20 @@
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
+import { Review } from '../../reviews/entities/review.entity';
+
+@Entity('games')
 export class Game {
+  @PrimaryGeneratedColumn('uuid')
   id!: string;
+
+  @Column()
   title!: string;
+
+  @Column()
   genre!: string;
-  rating!: number; //Média das notas
-  reviewIdsa!: string[]; //IDs das reviews associadas
+
+  @Column({ type: 'float', default: 0 })
+  rating!: number;
+
+  @OneToMany(() => Review, (review) => review.game)
+  reviews!: Review[];
 }

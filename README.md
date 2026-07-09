@@ -10,10 +10,11 @@ Este projeto é a base de um portfólio backend. No momento ele contém a estrut
 
 - [NestJS](https://nestjs.com/) — framework Node.js para aplicações escaláveis
 - [TypeScript](https://www.typescriptlang.org/)
+- [TypeORM](https://typeorm.io/) — ORM para manipulação do banco de dados
+- [SQLite](https://www.sqlite.org/) — banco de dados relacional local
 - [Jest](https://jestjs.io/) — testes unitários, cobertura e testes end-to-end
 - [Supertest](https://github.com/ladjs/supertest) — testes de integração HTTP
 - [ESLint](https://eslint.org/) + [Prettier](https://prettier.io/) — padronização e formatação de código
-- Armazenamento em memória (mock) — sem banco de dados configurado ainda
 
 ---
 
@@ -72,7 +73,34 @@ Avaliações feitas por usuários sobre jogos.
 - Verificação da existência do jogo e do usuário
 - Recálculo automático da média de notas do jogo
 
-> ⚠️ No momento os dados são mantidos apenas em memória. Reiniciar a aplicação apaga todos os registros.
+---
+
+## Persistência de Dados com SQLite
+
+A aplicação utiliza o **SQLite** como banco de dados relacional, gerenciado pelo **TypeORM**. O arquivo do banco é criado automaticamente na raiz do projeto (`db.sqlite` por padrão) e as tabelas são geradas automaticamente em ambiente de desenvolvimento via `synchronize: true`.
+
+### Configuração
+
+O caminho do banco pode ser configurado pela variável de ambiente `DATABASE_PATH`:
+
+```env
+DATABASE_PATH=./db.sqlite
+```
+
+Se a variável não for informada, o padrão `./db.sqlite` será usado.
+
+### Entidades mapeadas
+
+- `User` → tabela `users`
+- `Game` → tabela `games`
+- `Review` → tabela `reviews`
+
+As entidades possuem relacionamentos:
+
+- Um `Game` possui muitas `Review` (`OneToMany`)
+- Uma `Review` pertence a um `Game` e a um `User` (`ManyToOne`)
+
+> ⚠️ O arquivo `*.sqlite` é ignorado pelo Git. Não commite o banco local.
 
 ---
 
@@ -150,12 +178,13 @@ O projeto está em fase de construção. O que já funciona:
 
 - Estrutura base de API REST com NestJS
 - Módulos de domínio: Users, Games e Reviews
+- Persistência de dados com SQLite via TypeORM
+- Relacionamentos entre entidades
 - Regras de negócio iniciais e validações
 - Testes unitários com Jest passando
 
 O que ainda está pendente ou pode evoluir:
 
-- Persistência de dados (banco de dados relacional ou NoSQL)
 - Validação completa dos DTOs (ex.: class-validator)
 - Autenticação e autorização
 - Documentação da API (ex.: Swagger)
