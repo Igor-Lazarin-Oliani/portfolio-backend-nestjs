@@ -1,4 +1,4 @@
-# Teste-Jest
+# Portfolio Backend NestJS
 
 > Repositório de estudo e portfólio focado em **princípios de desenvolvimento web backend** com [NestJS](https://nestjs.com/) e testes automatizados usando [Jest](https://jestjs.io/).
 
